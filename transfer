@@ -1,50 +1,48 @@
 import time
-from gpiozero import RGBLED
+from gpiozero import RotaryEncoder, RGBLED, Button
+from colorzero import Color
 
-# Define the GPIO pins for Red, Green, and Blue
-# For a Common Anode LED, add: active_high=False
+# 1. Initialize the RGB LED (from our previous wiring)
 led = RGBLED(red=16, green=20, blue=21)
 
-print("Starting RGB color cycle. Press Ctrl+C to stop.")
+# 2. Initialize the Rotary Encoder (180 total steps, wraps smoothly)
+# 'steps' acts as a counter from -180 to +180
+encoder = RotaryEncoder(a=17, b=27, wrap=True, max_steps=180)
+
+# 3. Initialize the Encoder's built-in push button (Optional utility)
+button = Button(22)
+
+def update_color():
+    # Scale the steps (-180 to 180) into a hue angle between 0.0 and 1.0
+    # encoder.steps returns values in relation to max_steps
+    # encoder.value scales this automatically from -1.0 to 1.0
+    
+    # Standardize scale to 0.0 -> 1.0
+    hue = (encoder.value + 1.0) / 2.0 
+    
+    # Convert Hue to an RGB color profile using colorzero
+    led.color = Color.from_hsv(hue, 1.0, 1.0).rgb
+    
+    # Print progress to the terminal
+    print(f"Step: {encoder.steps} | Hue: {hue:.2f} | RGB: {tuple(round(c, 2) for c in led.color)}")
+
+# Bind the encoder rotation events to trigger the color update
+encoder.when_rotated = update_color
+
+# Option to quickly shut the light off by pressing the knob down
+button.when_pressed = led.off
+
+print("Rotate the knob to shift colors. Press the dial to turn off. Ctrl+C to quit.")
 
 try:
+    # Keep the script running to listen for hardware events
     while True:
-        # 1. Turn on Pure Colors (Red, Green, Blue)
-        print("Red")
-        led.color = (1, 0, 0)  # (Red, Green, Blue) - values from 0 to 1
-        time.sleep(1)
-        
-        print("Green")
-        led.color = (0, 1, 0)
-        time.sleep(1)
-        
-        print("Blue")
-        led.color = (0, 0, 1)
-        time.sleep(1)
-        
-        # 2. Turn on Mixed Colors
-        print("Yellow (Red + Green)")
-        led.color = (1, 1, 0)
-        time.sleep(1)
-        
-        print("Purple (Red + Blue)")
-        led.color = (1, 0, 1)
-        time.sleep(1)
-        
-        print("Cyan (Green + Blue)")
-        led.color = (0, 1, 1)
-        time.sleep(1)
-        
-        print("White (All On)")
-        led.color = (1, 1, 1)
-        time.sleep(1)
-        
-        # 3. Turn Off
-        print("Off")
-        led.off()
-        time.sleep(1)
+        time.sleep(0.1)
 
 except KeyboardInterrupt:
-    # Clean up and turn off the LED when you press Ctrl+C
+    print("\nCleaning up...")
+    led.close()
+    encoder.close()
+
     print("\nStopping and cleaning up...")
     led.close()
