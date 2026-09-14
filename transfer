@@ -46,3 +46,31 @@ except KeyboardInterrupt:
 
     print("\nStopping and cleaning up...")
     led.close()
+
+
+
+from gpiozero import RGBLED
+from time import sleep
+from gpiozero import RotaryEncoder
+
+led = RGBLED(red=18, green=16, blue=12)
+rotor = RotaryEncoder(27, 17, wrap=True, max_steps=180) # DT goes to 27, CLK goes to 17
+
+
+
+while True:
+    if rotor.steps >= -90 and rotor.steps <= 90:
+        x = float((rotor.steps + 90) / 180)
+    else:
+        x = 0
+    if rotor.steps >= -31 and rotor.steps <= 151:
+        y = float((abs(rotor.steps - 31)) / 180)
+    else:
+        y = 0
+    if rotor.steps >= 151 and rotor.steps <= -31:
+        z = float((abs(rotor.steps - 151)) / 180)
+    else:
+        z = 0
+
+    print(f"Step: {rotor.steps}")
+    led.value = (x, y, z)
